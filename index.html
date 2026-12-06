@@ -357,13 +357,15 @@ function roll(id, to, fmt) {            // 数字跳动到位
   const t0 = performance.now();
   (function f(t) { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
 }
-function draw(id, pts, key, lo, hi, ref, fmt, dfmt) {
+const ENT_MARKS = [];   // 回旋镖换版竖线（内阁 12-06 11:13：v9m 换版那一轮；v9m 起熵只算有用的头，不和旧曲线直接比）
+function draw(id, pts, key, lo, hi, ref, fmt, dfmt, marks = []) {   // marks：[{it, label}]，在那一轮画竖线（换版）
   const W = 320, H = 150, L = 36, R = 8, T = 8, B = 20, x0 = pts[0].min, x1 = Math.max(pts[pts.length - 1].min, x0 + 1);
   const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), c = v => Math.min(hi, Math.max(lo, v));
   let s = `<defs><linearGradient id="g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e5ff" stop-opacity=".35"/><stop offset="1" stop-color="#22e5ff" stop-opacity="0"/></linearGradient></defs>`;
   for (const v of [lo, (lo + hi) / 2, hi]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#17305a" stroke-width="1"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end">${fmt(v)}</text>`;
   if (ref != null) s += `<line x1="${L}" x2="${W - R}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="#ff3fd1" stroke-width="1" stroke-dasharray="4 3"/>`;
   s += `<text x="${L}" y="${H - 5}">${Math.round(x0)} 分钟</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${Math.round(x1)} 分钟</text>`;
+  for (const m of marks) { const p = pts.find(q => q.it >= m.it); if (p) s += `<line x1="${X(p.min)}" x2="${X(p.min)}" y1="${T}" y2="${H - B}" stroke="#ffc23f" stroke-dasharray="3 3"/><text x="${X(p.min) - 3}" y="${T + 10}" text-anchor="end" fill="#ffc23f">${m.label}</text>`; }
   const line = pts.map(p => X(p.min).toFixed(1) + ',' + Y(c(p[key])).toFixed(1)).join(' ');
   s += `<polygon fill="url(#g-${id})" points="${X(x0)},${Y(lo)} ${line} ${X(x1)},${Y(lo)}"/><polyline class="trace" fill="none" stroke="#22e5ff" stroke-width="1.6" points="${line}"/>`;
   const e = pts[pts.length - 1];
@@ -418,7 +420,7 @@ fetch('metrics.json').then(r => r.json()).then(m => {
   if (!m.points.length) return;
   draw('win', m.points, 'win', 0.3, 0.7, 0.5, v => (v * 100).toFixed(1) + '%', v => (v * 100).toFixed(1));
   draw('len', m.points, 'len', 0, 400, null, v => Math.round(v), v => v.toFixed(1));
-  draw('ent', m.points, 'ent', 0, 8, null, v => v.toFixed(2), v => v.toFixed(3));
+  draw('ent', m.points, 'ent', 0, 8, null, v => v.toFixed(2), v => v.toFixed(3), ENT_MARKS);
   draw('draw', m.points, 'draw', 0, 0.6, null, v => (v * 100).toFixed(1) + '%', v => (v * 100).toFixed(1));
   draw('v_loss', m.points, 'v_loss', 0, 0.06, null, v => v.toFixed(3), v => v.toFixed(4));
   draw('ev', m.points, 'ev', 0, 1, null, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
