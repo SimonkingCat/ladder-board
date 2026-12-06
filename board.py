@@ -1,6 +1,6 @@
 """J35 定时跑（cron 每 5 分钟）：把两路训练 metrics.jsonl 并进收件目录，跑 j35_merge.py 出看板 json，有变化就推到 GitHub。
 用法：python3 board.py <回旋镖 metrics.jsonl 的 glob> <足球 metrics.jsonl 的 glob>
-各取最新改动的那个文件。段末快测（boom-<it0>.json、soccer-<it0>.json）由工部直接写进收件目录。出错就退出非 0，日志看 cron 落的文件。"""
+各取最新改动的那个文件。回旋镖段末快测从训练目录的 out-*/points.json 补进收件目录（boom-<it0>.json）；足球段文件由工部写进收件目录。出错就退出非 0，日志看 cron 落的文件。"""
 import glob
 import json
 import os
@@ -25,6 +25,13 @@ for kind, pattern in (('boom', sys.argv[1]), ('soccer', sys.argv[2])):
                     if kind == 'boom' or 'stat' in r:   # 足球只收带战绩的行
                         rows[r['it']] = r
     dst.write_text(''.join(json.dumps(rows[i], ensure_ascii=False) + '\n' for i in sorted(rows)), encoding='utf-8')
+
+# 回旋镖段末快测：训练目录（metrics.jsonl 上两级）下每段 out-*/points.json，带 pub 的补成 boom-<it0>.json，已有的不动
+for f in glob.glob(str(Path(sys.argv[1]).parents[1] / 'out-*' / 'points.json')):
+    d = json.loads(Path(f).read_text(encoding='utf-8'))
+    dst = inbox / f"boom-{d['it0']}.json"
+    if 'pub' in d and not dst.exists():
+        dst.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
 
 nxt = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 300))
 subprocess.run([sys.executable, str(repo / 'j35_merge.py'), str(inbox), nxt], check=True)

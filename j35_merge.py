@@ -62,9 +62,9 @@ speed.sort(key=lambda p: p['min'])
 seen = max(seen, default=0)
 if boom:
     last = boom[-1]
-    json.dump({'version': '第 1 版（J35）', 'updated': now, 'end': end, 'it': max(last['it1'], seen), 'steps': last['it1'] * last['games'] * 2 * 128,
+    json.dump({'version': 'v9m（J35）', 'updated': now, 'end': end, 'it': max(last['it1'], seen), 'steps': last['it1'] * last['games'] * 2 * 128,
                'sps': speed[-1]['v'], 'speed': speed, 'pool': min(last['it1'] // 10, 30), 'points': pts,
-               'live': f"J35 在练 · 第 {max(last['it1'], seen)} 轮" if end != 'done' else '第 1 版 这一批练完'}, open(here / 'metrics.json', 'w'), ensure_ascii=False)
+               'live': f"J35 在练 · 第 {max(last['it1'], seen)} 轮" if end != 'done' else 'v9m 这一批练完'}, open(here / 'metrics.json', 'w'), ensure_ascii=False)
     json.dump(pub, open(here / 'pub.json', 'w'), ensure_ascii=False)
     if 'pub' in last:
         json.dump(last['pub'].get('per', {}), open(here / 'per.json', 'w'), ensure_ascii=False)

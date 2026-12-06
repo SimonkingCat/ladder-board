@@ -132,7 +132,7 @@ em.up{color:var(--red)} em.dn{color:var(--lime)} em.eq{color:var(--mute)}
   </header>
 
   <div class="block">
-    <h2 class="bhead">回旋镖 1V1 训练 <span>J35 0 号卡 · 主线第 1 版 · 1 对 1，对手是 4 步前的样子</span></h2>
+    <h2 class="bhead">回旋镖 1V1 训练 <span>J35 0 号卡 · 主线 v9m · 1 对 1，对手是 4 步前的样子</span></h2>
   <section class="kpis">
     <div class="pane kpi"><h3>目标下限（争取 95%）</h3><b class="hot">90%</b></div>
     <div class="pane kpi"><h3>本段剩余</h3><b id="k-cd">--:--</b></div>
@@ -358,6 +358,7 @@ function roll(id, to, fmt) {            // 数字跳动到位
   (function f(t) { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
 }
 const ENT_MARKS = [{ it: 3021, label: "v9m" }];   // 回旋镖换版竖线（内阁 12-06 11:13：v9m 换版那一轮；v9m 起熵只算有用的头，不和旧曲线直接比）
+const PUB_MARKS = [{ it: 3020, label: "快测改 30 局" }];   // 快测局数竖线（内阁 12-06 13:34：之前每点约 600 局，3020 轮起每家 30 局共 1530 局）
 function draw(id, pts, key, lo, hi, ref, fmt, dfmt, marks = []) {   // marks：[{it, label}]，在那一轮画竖线（换版）
   const W = 320, H = 150, L = 36, R = 8, T = 8, B = 20, x0 = pts[0].min, x1 = Math.max(pts[pts.length - 1].min, x0 + 1);
   const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), c = v => Math.min(hi, Math.max(lo, v));
@@ -435,7 +436,7 @@ fetch('metrics.json').then(r => r.json()).then(m => {
 
 fetch('pub.json').then(r => r.json()).then(pts => {
   if (!pts.length) return;
-  draw('pub', pts, 'win', 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+  draw('pub', pts, 'win', 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1), PUB_MARKS);
   for (const k of ['exam', 'train']) draw(k, pts.filter(p => p[k] != null), k, 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
   const mx = pts.filter(p => p.amax != null);
   if (mx.length) draw('pubmax', mx, 'amax', 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
