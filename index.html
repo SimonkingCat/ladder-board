@@ -357,7 +357,7 @@ function roll(id, to, fmt) {            // 数字跳动到位
   const t0 = performance.now();
   (function f(t) { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
 }
-const ENT_MARKS = [];   // 回旋镖换版竖线（内阁 12-06 11:13：v9m 换版那一轮；v9m 起熵只算有用的头，不和旧曲线直接比）
+const ENT_MARKS = [{ it: 3021, label: "v9m" }];   // 回旋镖换版竖线（内阁 12-06 11:13：v9m 换版那一轮；v9m 起熵只算有用的头，不和旧曲线直接比）
 function draw(id, pts, key, lo, hi, ref, fmt, dfmt, marks = []) {   // marks：[{it, label}]，在那一轮画竖线（换版）
   const W = 320, H = 150, L = 36, R = 8, T = 8, B = 20, x0 = pts[0].min, x1 = Math.max(pts[pts.length - 1].min, x0 + 1);
   const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), c = v => Math.min(hi, Math.max(lo, v));
