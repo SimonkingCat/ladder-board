@@ -348,18 +348,22 @@ function draw(id, pts, key, lo, hi, ref, fmt, dfmt) {
   el.textContent = (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '– ') + dfmt(Math.abs(d));
 }
 function spd(k, pts, xk, base, marks, fmt, xfmt) {   // 速度台阶图：粉虚线是起点，竖线是换版本
-  const W = 640, H = 210, L = 72, R = 10, T = 22, B = 22, x0 = pts[0][xk], x1 = Math.max(pts[pts.length - 1][xk], x0 + 1);
-  const hi = Math.max(...pts.map(p => p.v), base) * 1.15, X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / hi * (H - T - B);
+  const W = 640, L = 72, R = 10, B = 22, x0 = pts[0][xk], x1 = Math.max(pts[pts.length - 1][xk], x0 + 1), X = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+  // 换版竖线的字按先后排进几行，和同一行前一条不重叠（按每字约 10 像素估宽）
+  const ends = [], rows = marks.map(m => { const x = X(m.at), w = m.label.length * 10 + 8, a = x > W - w ? x - w : x;
+    let r = ends.findIndex(e => e < a); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = a + w; return r; });
+  const T = 14 + ends.length * 13, H = 188 + T;
+  const hi = Math.max(...pts.map(p => p.v), base) * 1.15, Y = v => T + (hi - v) / hi * (H - T - B);
   let s = '';
   for (const v of [0, hi / 2, hi]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#17305a"/><text x="${L - 4}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
   s += `<line x1="${L}" x2="${W - R}" y1="${Y(base)}" y2="${Y(base)}" stroke="#ff3fd1" stroke-dasharray="4 3"/><text x="${W - R}" y="${Y(base) - 4}" text-anchor="end" fill="#ff3fd1">起点 ${fmt(base)}</text>`;
-  marks.forEach((m, i) => { const x = X(m.at); s += `<line x1="${x}" x2="${x}" y1="${T - 6}" y2="${H - B}" stroke="#ffc23f" stroke-dasharray="3 3"/><text x="${x > W - 160 ? x - 4 : x + 4}" text-anchor="${x > W - 160 ? 'end' : 'start'}" y="${T - 10 + (i % 2) * 12}" fill="#ffc23f">${m.label}</text>`; });
+  marks.forEach((m, i) => { const x = X(m.at); s += `<line x1="${x}" x2="${x}" y1="${T - 6}" y2="${H - B}" stroke="#ffc23f" stroke-dasharray="3 3"/><text x="${x > W - m.label.length * 10 - 8 ? x - 4 : x + 4}" text-anchor="${x > W - m.label.length * 10 - 8 ? 'end' : 'start'}" y="${12 + rows[i] * 13}" fill="#ffc23f">${m.label}</text>`; });
   const line = pts.map(p => X(p[xk]).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ');
   s += `<polygon fill="rgba(157,255,74,.12)" points="${X(x0)},${Y(0)} ${line} ${X(pts[pts.length - 1][xk])},${Y(0)}"/><polyline class="trace" fill="none" stroke="#9dff4a" stroke-width="2" points="${line}"/>`;
   const e = pts[pts.length - 1];
   s += `<circle class="ping" cx="${X(e[xk])}" cy="${Y(e.v)}" r="3" fill="none" stroke="#9dff4a" stroke-width="1.5"/><circle cx="${X(e[xk])}" cy="${Y(e.v)}" r="3" fill="#fff"/>`;
   s += `<text x="${L}" y="${H - 5}">${xfmt(x0)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${xfmt(x1)}</text>`;
-  document.getElementById(k + '-sp').innerHTML = s;
+  const svg = document.getElementById(k + '-sp'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
   const peak = Math.max(...pts.map(p => p.v));
   document.getElementById(k + '-now').textContent = fmt(e.v);
   document.getElementById(k + '-x').textContent = '×' + (e.v / base).toFixed(1) + ' 起点';
@@ -370,9 +374,9 @@ fetch('metrics.json').then(r => r.json()).then(m => {
   document.getElementById('st-upd').textContent = '最后更新 ' + m.updated + (nx ? ' · 下次更新约 ' + nx : '') + '（新加坡时间）';
   if (m.live) document.getElementById('st-live').textContent = m.live;
   document.getElementById('c-stamp').textContent = m.version + ' · 第 ' + m.it + ' 轮 · ' + m.updated;
-  roll('k-steps', m.steps / 1e6, v => v.toFixed(1) + ' M');
+  roll('k-steps', m.steps / 1e8, v => v.toFixed(1) + ' 亿');
   if (m.speed && m.speed.length) {
-    spd('bm', m.speed, 'min', 21000, [{at: 48, label: '对手同时算 01:46'}, {at: 78, label: '陪练提前想 02:19'}, {at: 114, label: 'DFT 挪核 03:00'}, {at: 138, label: '快照合批 03:27'}, {at: 258, label: '挑陪练+32 线程 05:42'}, {at: 318, label: '每批学 6 遍 07:17'}, {at: 348, label: '退回 v6f 07:48'}], v => (v / 1e4).toFixed(1) + ' 万', v => '第 ' + Math.round(v) + ' 分钟');
+    spd('bm', m.speed, 'min', 21000, [{at: 48, label: '对手同时算 01:46'}, {at: 78, label: '陪练提前想 02:19'}, {at: 114, label: 'DFT 挪核 03:00'}, {at: 138, label: '快照合批 03:27'}, {at: 258, label: '挑陪练+32 线程 05:42'}, {at: 318, label: '每批学 6 遍 07:17'}, {at: 348, label: '退回 v6f 07:48'}, {at: 408, label: 'v9 学习率递减 08:58'}], v => (v / 1e4).toFixed(1) + ' 万', v => '第 ' + Math.round(v) + ' 分钟');
     document.getElementById('bm-src').textContent = '整段平均画台阶，在练这段按两次读数之间算；横轴是 J35 累计训练分钟';
   }
   roll('k-it', m.it, v => Math.round(v).toLocaleString('en-US'));

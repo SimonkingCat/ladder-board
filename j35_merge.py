@@ -64,7 +64,7 @@ if boom:
     last = boom[-1]
     json.dump({'version': '第 1 版（J35）', 'updated': now, 'end': end, 'it': max(last['it1'], seen), 'steps': last['it1'] * last['games'] * 2 * 128,
                'sps': speed[-1]['v'], 'speed': speed, 'pool': min(last['it1'] // 10, 30), 'points': pts,
-               'live': f"第 1 版 J35 在练 · {last['口径']}" if end != 'done' else '第 1 版 这一批练完'}, open(here / 'metrics.json', 'w'), ensure_ascii=False)
+               'live': f"J35 在练 · 第 {max(last['it1'], seen)} 轮" if end != 'done' else '第 1 版 这一批练完'}, open(here / 'metrics.json', 'w'), ensure_ascii=False)
     json.dump(pub, open(here / 'pub.json', 'w'), ensure_ascii=False)
     if 'pub' in last:
         json.dump(last['pub'].get('per', {}), open(here / 'per.json', 'w'), ensure_ascii=False)
@@ -81,7 +81,7 @@ if soc:
     rows += [{'it': r['it'], **r['stat']} for r in live('soccer') if r['it'] > (rows[-1]['it'] if rows else 0) and any(sum(v) for v in r['stat'].values())]
     pct = lambda v: round((v[0] + 0.5 * v[1]) / max(v[0] + v[1] + v[2], 1), 4)
     json.dump({'updated': now, 'rows': [{'it': r['it'], **{k: pct(r[k]) for k in ('roles', 'baseline', 'midfield', 'sparring', 'snap')}} for r in rows],
-               'last': rows[-1] if rows else None, 'kou': soc[-1]['口径'], 'gpu_before': soc[-1]['gpu_before'],
+               'last': rows[-1] if rows else None, 'kou': soc[-1]['口径'] if rows[-1]['it'] <= soc[-1]['it1'] else f"实测，J35 在练这段（{soc[-1]['it1']} 轮起，13 家陪练）", 'gpu_before': soc[-1]['gpu_before'],
                'gpu_after': soc[-1]['gpu_after'], 'peak': soc[-1]['peak'],
                'speed': [json.loads(x) for x in (inbox / 'soccer-speed.jsonl').read_text(encoding='utf-8').splitlines() if x.strip()]}, open(here / 'soccer.json', 'w'), ensure_ascii=False)
 print(len(pts), '点', len(pub), '次快测', len(soc), '段足球')
