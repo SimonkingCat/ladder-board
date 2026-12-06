@@ -34,4 +34,5 @@ FILES = ('index.html', 'README.md', 'board.py', 'j35_merge.py', 'metrics.json', 
 git('add', *FILES)   # 只推白名单（内阁 12-06）
 if subprocess.run(['git', '-C', str(repo), 'diff', '--cached', '--quiet']).returncode:
     git('-c', 'user.name=gongbu-board', '-c', 'user.email=gongbu-board@users.noreply.github.com', 'commit', '-qm', 'data ' + nxt)
+    git('-c', 'user.name=gongbu-board', '-c', 'user.email=gongbu-board@users.noreply.github.com', 'pull', '--rebase', '-q', 'origin', 'main')
     git('push', '-q', 'origin', 'main')
