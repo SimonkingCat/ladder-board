@@ -182,9 +182,7 @@ em.up{color:var(--red)} em.dn{color:var(--lime)} em.eq{color:var(--mute)}
   <section>
     <h2>足球对陪练胜率 <span id="s-stamp">等 J35 回传</span></h2>
     <div class="charts">
-      <div class="pane chart mg"><h3>对最强陪练 sparring（胜加半平）</h3><b><span id="c-sparring">…</span> <em id="d-sparring"></em></b><svg id="s-sparring" viewBox="0 0 320 150"></svg></div>
-      <div class="pane chart"><h3>对 ace_fx（现在最难的一家，09:00 加入）</h3><b><span id="c-ace_fx">待测</span> <em id="d-ace_fx"></em></b><svg id="s-ace_fx" viewBox="0 0 320 150"></svg></div>
-      <div class="pane chart"><h3>考试 pro_safe_gs_b0.5（只考不练）</h3><b><span id="c-pro_safe_gs_b0.5">待测</span> <em id="d-pro_safe_gs_b0.5"></em></b><svg id="s-pro_safe_gs_b0.5" viewBox="0 0 320 150"></svg></div>
+      <!-- 足球九宫格：由 soccer.json 里的 SOC9 名单生成 -->
     </div>
     <div class="pane" style="margin-top:12px"><div class="scroll"><table id="soc"><tr><th>对手</th><th class="n">胜</th><th class="n">平</th><th class="n">负</th><th class="n">进</th><th class="n">失</th></tr></table></div>
     <div id="soc-gpu" style="margin-top:8px;color:var(--mute);font-size:12px"></div></div>
@@ -423,7 +421,14 @@ fetch('soccer.json').then(r => r.json()).then(sc => {
   if (!sc.rows || !sc.rows.length) return;
   const pts = sc.rows.map(r => ({...r, min: r.it}));
   // 每段一个点；新加的陪练只从它进池那段起有点
-  for (const k of ['sparring', 'ace_fx', 'pro_safe_gs_b0.5']) {
+  // 九宫格：最强、两档老陪练、五家新变体、两家只考不练（每段一个点，新的从进池那段起）
+  const SOC9 = [['sparring', '对最强陪练 sparring（胜加半平）'], ['midfield', '对 midfield'], ['baseline', '对 baseline'],
+    ['ace', '对 ace（09:00 加入）'], ['ace_b1', '对 ace_b1（09:00 加入）'], ['ace_fx', '对 ace_fx（现在最难，09:00 加入）'],
+    ['exe:/scratch/junbo/gongbu-soccer/opp-new/build/codex-astra-player', '对 Codex 手写最强（09:25 加入）'], ['ace_b0.5_n64_d10', '考试 ace_b0.5_n64_d10（只考不练）'], ['pro_safe_gs_b0.5', '考试 pro_safe_gs_b0.5（只考不练）']];
+  const box = document.querySelector('#soc').closest('.pane').previousElementSibling;
+  box.innerHTML = SOC9.map(([k, h], i) => `<div class="pane chart${i ? '' : ' mg'}"><h3>${h}</h3><b><span id="c-${k}">待测</span> <em id="d-${k}"></em></b><svg id="s-${k}" viewBox="0 0 320 150"></svg></div>`).join('');
+  const nice = k => k === 'snap' ? '自己的历史快照' : k.startsWith('exe:') ? 'Codex 手写最强（Astra 写的）' : k;
+  for (const [k] of SOC9) {
     let p = pts.filter(r => r[k] != null);
     if (p.length === 1) p = [p[0], {...p[0], min: p[0].min + 1}];   // 才一个点时画成一小段平线
     if (p.length) draw(k, p, k, 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
@@ -438,7 +443,7 @@ fetch('soccer.json').then(r => r.json()).then(sc => {
   const SEXAM = ['ace_b0.5_n64_d10', 'pro_safe_gs_b0.5'];   // 足球只考不练的两家（和 sppo3 里 EXAM 同一份）
   for (const k of Object.keys(sc.last).filter(k => k !== 'it')) {
     const v = sc.last[k];
-    t.insertRow().innerHTML = `<td>${k === 'snap' ? '自己的历史快照' : k}${SEXAM.includes(k) ? ' <em>只考</em>' : ''}</td>` + v.map(x => `<td class="n">${x}</td>`).join('');
+    t.insertRow().innerHTML = `<td>${nice(k)}${SEXAM.includes(k) ? ' <em>只考</em>' : ''}</td>` + v.map(x => `<td class="n">${x}</td>`).join('');
   }
   document.getElementById('soc-gpu').textContent = `1 号卡 开跑前 ${sc.gpu_before} · 跑完后 ${sc.gpu_after} · ${sc.peak}`;
 }).catch(() => {});
