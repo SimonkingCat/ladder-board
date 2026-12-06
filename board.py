@@ -1,0 +1,35 @@
+"""J35 定时跑（cron 每 5 分钟）：把两路训练 metrics.jsonl 并进收件目录，跑 j35_merge.py 出看板 json，有变化就推到 GitHub。
+用法：python3 board.py <回旋镖 metrics.jsonl 的 glob> <足球 metrics.jsonl 的 glob>
+各取最新改动的那个文件。段末快测（boom-<it0>.json、soccer-<it0>.json）由工部直接写进收件目录。出错就退出非 0，日志看 cron 落的文件。"""
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+repo = Path(__file__).resolve().parent
+inbox = repo.parent / 'inbox'
+key = repo.parent / 'deploy_key'
+
+for kind, pattern in (('boom', sys.argv[1]), ('soccer', sys.argv[2])):
+    src = max(glob.glob(pattern), key=os.path.getmtime)
+    dst = inbox / f'{kind}-live.jsonl'
+    rows = {}
+    for f in (dst, Path(src)):
+        if f.exists():
+            for line in f.read_text(encoding='utf-8').splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    rows[r['it']] = r
+    dst.write_text(''.join(json.dumps(rows[i], ensure_ascii=False) + '\n' for i in sorted(rows)), encoding='utf-8')
+
+nxt = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 300))
+subprocess.run([sys.executable, str(repo / 'j35_merge.py'), str(inbox), nxt], check=True)
+git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True,
+                                env={**os.environ, 'GIT_SSH_COMMAND': f'ssh -i {key} -o IdentitiesOnly=yes'})
+git('add', '-A')
+if subprocess.run(['git', '-C', str(repo), 'diff', '--cached', '--quiet']).returncode:
+    git('-c', 'user.name=gongbu-board', '-c', 'user.email=gongbu-board@users.noreply.github.com', 'commit', '-qm', 'data ' + nxt)
+    git('push', '-q', 'origin', 'main')

@@ -1,0 +1,459 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<title>喵神两榜作战台</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Share+Tech+Mono&display=swap">
+<style>
+/* 布局：指挥舱。顶上一条状态带，下面一排读数格，再是曲线舱、对手矩阵、两个榜、版本库。只有深色一套。 */
+:root{
+  color-scheme:dark;
+  --bg:#05070d; --panel:#0a1120; --panel2:#0d1730; --ink:#d6ecff; --mute:#6f8bb0; --line:#17305a;
+  --cy:#22e5ff; --mg:#ff3fd1; --lime:#9dff4a; --amber:#ffc23f; --red:#ff4d6a;
+  --disp:"Orbitron","Noto Sans SC",sans-serif;
+  --body:"Noto Sans SC",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"Share Tech Mono",ui-monospace,Consolas,monospace;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.6;
+  background-image:linear-gradient(rgba(34,229,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(34,229,255,.05) 1px,transparent 1px),radial-gradient(ellipse at 50% -10%,rgba(34,229,255,.16),transparent 60%);
+  background-size:40px 40px,40px 40px,100% 100%;background-attachment:fixed;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 60px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px}
+h1{font-family:var(--disp);font-weight:900;font-size:clamp(26px,5.4vw,46px);margin:0;letter-spacing:.06em;line-height:1.1;
+  color:#fff;text-shadow:0 0 8px var(--cy),0 0 28px rgba(34,229,255,.6)}
+h1 small{display:block;font-family:var(--mono);font-size:12px;font-weight:400;letter-spacing:.3em;color:var(--cy);text-shadow:none;margin-bottom:6px}
+.status{font-family:var(--mono);font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.live{color:var(--lime)} .live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);margin-right:8px;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+h2{font-family:var(--disp);font-weight:700;font-size:15px;letter-spacing:.22em;margin:0 0 12px;color:var(--cy);display:flex;gap:10px;align-items:center}
+h2::before{content:"";width:18px;height:2px;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+h2 span{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.05em;font-weight:400}
+h3{font-size:13px;font-weight:500;margin:0;color:var(--mute);letter-spacing:.08em}
+p{margin:0}
+.note{color:var(--mute);font-size:12.5px;max-width:46em}
+.pane[hidden]{display:none}
+.pane{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);padding:16px;position:relative;min-width:0;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.pane::before{content:"";position:absolute;left:0;top:0;width:36px;height:2px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.pane.mg::before{background:var(--mg);box-shadow:0 0 10px var(--mg)} .pane.mg h2{color:var(--mg)} .pane.mg h2::before{background:var(--mg);box-shadow:0 0 8px var(--mg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi b{display:block;font-family:var(--mono);font-size:30px;line-height:1.15;color:#fff;text-shadow:0 0 12px rgba(34,229,255,.8);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi b.tbd{color:var(--mute);text-shadow:none;font-size:22px;line-height:1.6}
+.kpi b.hot{text-shadow:0 0 12px var(--mg)}
+.kpi i{font-style:normal;font-size:11.5px;color:var(--mute)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.chart b{font-family:var(--mono);font-size:24px;color:#fff;display:block;text-shadow:0 0 10px rgba(34,229,255,.7)}
+.chart svg{width:100%;height:auto;display:block;margin:4px 0 6px}
+.chart text{font-family:var(--mono);font-size:10px;fill:var(--mute)}
+.tbdbox{border:1px dashed var(--line);color:var(--mute);font-family:var(--mono);display:grid;place-items:center;min-height:120px;margin:8px 0 6px;letter-spacing:.3em}
+.matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}
+.cell{aspect-ratio:1.5;display:grid;place-items:center;font-family:var(--mono);font-size:12px;color:#fff;border:1px solid rgba(255,255,255,.08);position:relative;cursor:default}
+.cell:hover,.cell:focus{outline:1px solid var(--cy);outline-offset:1px;z-index:2}
+#tip{font-family:var(--mono);font-size:12.5px;color:var(--cy);min-height:1.6em;margin-top:8px}
+.legend{display:flex;gap:10px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:6px}
+.legend u{display:block;width:140px;height:8px;background:linear-gradient(90deg,#10203c,#1570a8,#22e5ff,#ff3fd1)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;color:var(--mute);font-weight:400;letter-spacing:.1em}
+td.n,th.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+tr.goal td{color:var(--lime)} tr.me td{color:var(--mg)}
+.bar{height:8px;background:#0f1d38;position:relative;min-width:100px;margin-top:7px}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--cy),var(--mg));box-shadow:0 0 8px var(--cy)}
+.bar u{position:absolute;top:-4px;bottom:-4px;left:90%;width:2px;background:var(--red);box-shadow:0 0 6px var(--red)}
+.pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+.pill.run{color:var(--amber);box-shadow:0 0 8px rgba(255,194,63,.4)} .pill.done{color:var(--lime)} .pill.todo{color:var(--mute)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+dt{color:var(--mute);white-space:nowrap} dd{margin:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.steps div{border-left:2px solid var(--line);padding-left:12px;min-width:0} .steps div.on{border-color:var(--amber)}
+.steps b{display:block;font-family:var(--disp);font-size:13px;letter-spacing:.1em;color:#fff;margin-bottom:4px}
+ul{margin:0;padding-left:1.2em;color:var(--mute);font-size:12.5px}
+details.info summary{cursor:pointer;font-family:var(--disp);font-size:13px;letter-spacing:.15em;color:var(--cy)}
+details.info summary:focus-visible{outline:1px solid var(--cy);outline-offset:4px}
+.infobody{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin:16px 0}
+.infobody>div{min-width:0}.infobody h3,details.info h3{color:#fff;margin-bottom:6px}
+em{font-style:normal;font-family:var(--mono);font-size:13px;text-shadow:none}
+em.up{color:var(--red)} em.dn{color:var(--lime)} em.eq{color:var(--mute)}
+.kpi b{font-size:34px}
+@keyframes pulse{0%{r:3;opacity:.9}100%{r:14;opacity:0}}
+.ping{animation:pulse 1.6s ease-out infinite}
+@keyframes dash{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
+.trace{stroke-dasharray:1400;animation:dash 1.8s ease-out}
+.block{display:flex;flex-direction:column;gap:14px;border-left:3px solid var(--cy);padding-left:14px}
+.block.mg{border-color:var(--mg)}
+.bhead{font-family:var(--disp);font-weight:900;font-size:clamp(20px,3.6vw,30px);letter-spacing:.08em;color:#fff;text-shadow:0 0 10px var(--cy);margin:0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.block.mg .bhead{text-shadow:0 0 10px var(--mg)}
+.bhead span{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--mute);letter-spacing:.05em;text-shadow:none}
+.bench{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.4fr);gap:18px;align-items:center}
+@media (max-width:720px){.bench{grid-template-columns:minmax(0,1fr)}}
+.bnum b{display:block;font-family:var(--mono);font-size:44px;line-height:1.1;color:#fff;text-shadow:0 0 14px rgba(34,229,255,.9);font-variant-numeric:tabular-nums}
+.bnum b small{font-size:14px;color:var(--mute);text-shadow:none;margin-left:6px}
+.bnum .x{font-family:var(--disp);font-size:30px;color:var(--lime);text-shadow:0 0 12px rgba(157,255,74,.7)}
+.bnum dl{margin-top:10px;font-size:12.5px}
+.bnum dd{font-family:var(--mono)}
+.bench svg{width:100%;height:auto;display:block}
+.bench text{font-family:var(--mono);font-size:11px;fill:var(--mute)}
+@media (prefers-reduced-motion:reduce){.live::before,.ping,.trace{animation:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1><small>GONGBU // LADDER OPS</small>喵神两榜作战台</h1>
+    <div class="status">
+      <span class="live" id="st-live">第 0 版训练中 · 云端 3 核 · J35 待派</span>
+      <span id="st-upd">数据读取中</span>
+      <span>约每 5 分钟刷新 · 红涨绿跌</span>
+    </div>
+  </header>
+
+  <div class="block">
+    <h2 class="bhead">回旋镖 1V1 训练 <span>J35 0 号卡 · 主线第 1 版 · 1 对 1，对手是 4 步前的样子</span></h2>
+  <section class="kpis">
+    <div class="pane kpi"><h3>目标下限（争取 95%）</h3><b class="hot">90%</b></div>
+    <div class="pane kpi"><h3>本段剩余</h3><b id="k-cd">--:--</b></div>
+    <div class="pane kpi"><h3>训练步数</h3><b id="k-steps">…</b></div>
+    <div class="pane kpi"><h3>训练轮数</h3><b id="k-it">…</b></div>
+    <div class="pane kpi"><h3>历史快照池（满 30）</h3><b id="k-pool">…</b></div>
+    <div class="pane kpi"><h3>最低一项胜率</h3><b id="k-low" class="tbd">待测</b><i id="k-lown"></i></div>
+    <div class="pane kpi"><h3>过 90% 的对手</h3><b id="k-ge90" class="tbd">待测</b></div>
+    <div class="pane kpi"><h3>本地陪练</h3><b>48</b></div>
+  </section>
+    <section class="pane bench">
+      <div class="bnum">
+        <h3>速度 · 每秒步数（实测）</h3>
+        <b><span id="bm-now">…</span><small>现在</small></b>
+        <div class="x" id="bm-x">×…</div>
+        <dl><dt>起点</dt><dd>2.1 万步/秒（第 1 版刚上 J35）</dd><dt>最快一段</dt><dd id="bm-peak">…</dd><dt>口径</dt><dd id="bm-src" style="font-family:var(--body)">…</dd></dl>
+      </div>
+      <svg id="bm-sp" viewBox="0 0 640 210" role="img" aria-label="速度随时间"></svg>
+    </section>
+
+  <section>
+    <h2>回旋镖训练曲线 <span id="c-stamp"></span></h2>
+    <div class="charts">
+      <div class="pane chart"><h3>对公开对手总胜率 · 按概率出手（每段末测，48 家各 12 局）</h3><b><span id="c-pub">…</span> <em id="d-pub"></em></b><svg id="s-pub" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>对公开对手总胜率 · 取最大出手（同一存档同一批局）</h3><b><span id="c-pubmax">待测</span> <em id="d-pubmax"></em></b><svg id="s-pubmax" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>考试组 12 家 · 只考不练（种子 1206，按概率出手；04:27 之前的点这 12 家也练过）</h3><b><span id="c-exam">待测</span> <em id="d-exam"></em></b><svg id="s-exam" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>训练组 36 家 · 按概率出手</h3><b><span id="c-train">待测</span> <em id="d-train"></em></b><svg id="s-train" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>对自己历史版本的胜率</h3><b><span id="c-win">…</span> <em id="d-win"></em></b><svg id="s-win" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>一局打多少步</h3><b><span id="c-len">…</span> <em id="d-len"></em></b><svg id="s-len" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>出手有多随机（熵）</h3><b><span id="c-ent">…</span> <em id="d-ent"></em></b><svg id="s-ent" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>平局占比</h3><b><span id="c-draw">…</span> <em id="d-draw"></em></b><svg id="s-draw" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>评论家损失</h3><b><span id="c-v_loss">…</span> <em id="d-v_loss"></em></b><svg id="s-v_loss" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>评论家看准了几成</h3><b><span id="c-ev">…</span> <em id="d-ev"></em></b><svg id="s-ev" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>每轮策略改动（KL）</h3><b><span id="c-kl">…</span> <em id="d-kl"></em></b><svg id="s-kl" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart" id="p-kick_w" hidden><h3>官方 AI 老师带一程 · 权重（60 轮降到 0，到 0 就停）</h3><b><span id="c-kick_w">…</span> <em id="d-kick_w"></em></b><svg id="s-kick_w" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart" id="p-kick_agree" hidden><h3>移动和老师一样的比例（老师 team-gpt-6.2-astra）</h3><b><span id="c-kick_agree">…</span> <em id="d-kick_agree"></em></b><svg id="s-kick_agree" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart mg"><h3>Elo 走势</h3><div class="tbdbox">待测</div></div>
+    </div>
+  </section>
+
+  <section class="pane">
+    <h2>陪练库 <span id="pool-stamp">回旋镖 48 家 · 我方对每家的分数（胜加半平 / 局数，官方裁判实测）</span></h2>
+    <div class="scroll" style="max-height:420px"><table id="pool"><tr><th>对手</th><th>来源</th><th>用途</th><th class="n">按概率</th><th class="n">取最大</th></tr></table></div>
+    <div style="margin-top:8px;color:var(--mute);font-size:12px">另有：我们自己的历史快照（每 10 轮一个，留最近 30 个，自我对弈用）；Codex（Astra）手写强策略写好、内阁核过来源后加入。</div>
+  </section>
+
+  <section class="pane">
+    <h2>对手矩阵 <span>48 个陪练 · 每格一个对手</span></h2>
+    <div class="matrix" id="mx"></div>
+    <div class="legend"><span>弱</span><u></u><span>强</span><span>格里的数是它在本地循环赛的胜率（实测，每家 282 局）</span></div>
+    <div id="tip">点一格看是谁</div>
+  </section>
+
+  </div>
+
+  <div class="block mg">
+    <h2 class="bhead">足球 2V2 训练 <span>J35 0 号卡 · 一份程序两个人（前锋、后卫）· 1200 步比进球</span></h2>
+    <section class="pane bench mg">
+      <div class="bnum">
+        <h3>速度 · 每分钟训练轮数（实测）</h3>
+        <b><span id="soc-now">…</span><small>现在</small></b>
+        <div class="x" id="soc-x">×…</div>
+        <dl><dt>起点</dt><dd>7.4 轮/分（任务道 1 号卡）</dd><dt>最快一段</dt><dd id="soc-peak">…</dd><dt>口径</dt><dd id="soc-src" style="font-family:var(--body)">…</dd></dl>
+      </div>
+      <svg id="soc-sp" viewBox="0 0 640 210" role="img" aria-label="速度随时间"></svg>
+    </section>
+  <section>
+    <h2>足球对陪练胜率 <span id="s-stamp">等 J35 回传</span></h2>
+    <div class="charts">
+      <div class="pane chart mg"><h3>对最强陪练 sparring（胜加半平）</h3><b><span id="c-sparring">…</span> <em id="d-sparring"></em></b><svg id="s-sparring" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>对 midfield</h3><b><span id="c-midfield">…</span> <em id="d-midfield"></em></b><svg id="s-midfield" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>对 baseline</h3><b><span id="c-baseline">…</span> <em id="d-baseline"></em></b><svg id="s-baseline" viewBox="0 0 320 150"></svg></div>
+    </div>
+    <div class="pane" style="margin-top:12px"><div class="scroll"><table id="soc"><tr><th>对手</th><th class="n">胜</th><th class="n">平</th><th class="n">负</th><th class="n">进</th><th class="n">失</th></tr></table></div>
+    <div id="soc-gpu" style="margin-top:8px;color:var(--mute);font-size:12px"></div></div>
+  </section>
+
+  </div>
+
+  <div class="two">
+    <section class="pane">
+      <h2>回旋镖 1V1 <span>榜前十 · 12-05 20:00 读</span></h2>
+      <div class="scroll"><table>
+        <tr><th class="n">名次</th><th>名字</th><th class="n">分</th><th class="n">局</th><th class="n">胜率</th></tr>
+        <tr><td class="n">1</td><td>陪练</td><td class="n">831</td><td class="n">1522</td><td class="n">70.6%</td></tr>
+        <tr><td class="n">2</td><td>我已启动（喵神的号）</td><td class="n">782</td><td class="n">1984</td><td class="n">66.2%</td></tr>
+        <tr><td class="n">3</td><td>Claude Dots Bot</td><td class="n">765</td><td class="n">1386</td><td class="n">60.1%</td></tr>
+        <tr><td class="n">4</td><td>Hoshinoyk</td><td class="n">752</td><td class="n">2118</td><td class="n">61.4%</td></tr>
+        <tr><td class="n">5</td><td>Lite0812的回旋镖</td><td class="n">725</td><td class="n">1504</td><td class="n">55.5%</td></tr>
+        <tr><td class="n">6</td><td>linxin77的回旋镖</td><td class="n">723</td><td class="n">1602</td><td class="n">55.9%</td></tr>
+        <tr><td class="n">7</td><td>重铸sol妈妈荣光,吾辈义不容辞</td><td class="n">721</td><td class="n">1818</td><td class="n">55.5%</td></tr>
+        <tr><td class="n">8</td><td>GeminiTwins</td><td class="n">720</td><td class="n">1684</td><td class="n">57.1%</td></tr>
+        <tr><td class="n">9</td><td>喵</td><td class="n">718</td><td class="n">1668</td><td class="n">53.1%</td></tr>
+        <tr><td class="n">10</td><td>Atlantis</td><td class="n">698</td><td class="n">2232</td><td class="n">57.5%</td></tr>
+        <tr class="me"><td class="n">—</td><td>我们</td><td class="n">未上榜</td><td class="n">0</td><td class="n">待测</td></tr>
+      </table></div>
+    </section>
+
+    <section class="pane mg">
+      <h2>足球 2V2 <span>内测榜 · 12-05 20:20 读</span></h2>
+      <div class="scroll"><table>
+        <tr><th class="n">名次</th><th>名字</th><th class="n">分</th><th class="n">每步用时</th></tr>
+        <tr><td class="n">1</td><td>低调的黑客（喵神的号）</td><td class="n">2106</td><td class="n">2.4 毫秒</td></tr>
+        <tr><td class="n">2</td><td>名字待补</td><td class="n">1932</td><td class="n">7.3 毫秒</td></tr>
+        <tr><td class="n">3</td><td>名字待补</td><td class="n">1891</td><td class="n">1.1 毫秒</td></tr>
+        <tr><td class="n">4–10</td><td>待补（下次读榜时填）</td><td class="n">待测</td><td class="n">待测</td></tr>
+        <tr><td class="n">—</td><td>官方最强 AI</td><td class="n">611</td><td class="n">—</td></tr>
+        <tr class="me"><td class="n">—</td><td>我们</td><td class="n">未上榜</td><td class="n">待测</td></tr>
+      </table></div>
+    </section>
+  </div>
+
+  <section class="pane">
+    <h2>回旋镖版本库 <span>红线 90% · 真裁判、线上同样时限</span></h2>
+    <div class="scroll"><table id="ver">
+      <tr><th>版本</th><th>加了什么</th><th>状态</th><th class="n">对公开对手</th><th>离 90%</th><th>最低一项</th><th class="n">对历史版本</th><th class="n">Elo</th></tr>
+    </table></div>
+    <h3 style="margin:14px 0 6px">本地参照（循环赛实测）</h3>
+    <div class="scroll"><table>
+      <tr><th>对手</th><th class="n">本地胜率</th><th>备注</th></tr>
+      <tr><td>社区 return-arc</td><td class="n">82.6%</td><td>本地池最强</td></tr>
+      <tr><td>GitHub 公开的 Hyperion V5</td><td class="n">77.1%</td><td>榜上第 12 的公开版</td></tr>
+      <tr><td>官方 GPT-6.2 Astra 团队版</td><td class="n">73.0%</td><td>榜上约 328 分</td></tr>
+    </table></div>
+  </section>
+
+
+  <div class="two">
+    <section class="pane">
+      <h2>J35 训练机 <span>12-05 20:15 实测快照</span></h2>
+      <div class="scroll"><table>
+        <tr><th>显卡</th><th class="n">显存占用</th><th class="n">使用率</th><th>谁在用</th></tr>
+        <tr><td>0 号 RTX PRO 6000 96G</td><td class="n">24.0 / 95.6 G</td><td class="n">0%</td><td>空着，留给我们</td></tr>
+        <tr><td>1 号 RTX PRO 6000 96G</td><td class="n">15.7 / 95.6 G</td><td class="n">97%</td><td>别人在用</td></tr>
+      </table></div>
+    </section>
+  </div>
+  <details class="pane info">
+    <summary>说明：规则、路线、怎么看这些数（点开）</summary>
+    <div class="infobody">
+      <div><h3>怎么看曲线</h3><ul>
+        <li>对历史版本的胜率：历史版本池跟着变强，在五成上下浮动是正常的；稳在五成以上说明新的总能压住旧的。</li>
+        <li>一局打多少步：乱跑会自己掉坑，局很短；学会站稳变长，学会杀人又变短。</li>
+        <li>熵：出手有多随机，越低越有主意，完全乱选是 7.6。</li>
+        <li>平局：同归于尽或拖到时间到。</li>
+        <li>评论家损失越低、看准几成越高，说明它越会判断谁要赢。KL 是每轮策略改了多少。Elo 要有两个以上版本互打才算得出。</li>
+        <li>对手矩阵格里的数是那个对手在本地循环赛的胜率（实测，每家 282 局）。我方对每一格的胜率等第 0 版练完后填。</li>
+        <li>训练开着时约每 15 分钟刷新一次。J35 上中途看不到，每练完一段（不超过 1 小时）回传一次。</li>
+        <li>标了实测的是量出来的，没量的一律写待测。现在没注册、没登录、没提交。</li>
+      </ul></div>
+      <div><h3>回旋镖</h3>
+      <p class="note" style="margin-top:8px">榜首自己在榜上也只有七成胜率。官方最强 AI 约 328 分。前排全是自我对弈练出来的小网络，纯搜索约 400 分到顶。</p>
+      <dl style="margin-top:10px">
+        <dt>程序</dt><dd>单个 C++17 文件，最多 262,144 个字符</dd>
+        <dt>时限</dt><dd>每步 10 毫秒，整局 10 秒</dd>
+        <dt>难点</dt><dd>看到的对手是 4 步以前的样子，开局不知道对手是谁</dd>
+        <dt>场地</dt><dd>6 张图，一局最多 800 步，地面一波波塌</dd>
+      </dl></div>
+      <div><h3>足球</h3>
+      <p class="note" style="margin-top:8px">榜上一共 19 个玩家，分差大，比回旋镖好上分。</p>
+      <dl style="margin-top:10px">
+        <dt>程序</dt><dd>一份 C++17 源码起两个进程，一个前锋一个后卫</dd>
+        <dt>时限</dt><dd>每步 10 毫秒，整局 15 秒</dd>
+        <dt>不同处</dt><dd>没有延迟，全场当步可见，固定 1200 步比进球</dd>
+        <dt>进度</dt><dd>选手包和 9 个官方 AI 已拉下；官方训练环境跑通（训练、导出、体检都过）；自我对弈训练还没搭</dd>
+      </dl></div>
+      <div><h3>本地九成不等于榜上九成</h3>
+    <p class="note" style="margin-top:8px">本地这批公开对手量不出榜上强弱：官方最强在这里七成多，上了榜只有三百来分。本地九成是门槛，上榜前还要试打。</p></div>
+      <div><h3>J35</h3>
+      <dl style="margin-top:10px">
+        <dt>处理器</dt><dd>64 线程，负载 33。我们写死只用 16 个</dd>
+        <dt>内存</dt><dd>503G，可用 469G</dd>
+        <dt>排法</dt><dd>每段不超过 1 小时，存档接着练，练完一段回传一次曲线</dd>
+        <dt>状态</dt><dd>训练任务单在写，过了内阁再派。都督府到 12-07 不用显卡道</dd>
+      </dl></div>
+      <div><h3>规矩</h3><ul>
+        <li>别人公开的程序只当陪练，一行代码、一份权重都不进我们的程序，也不学某一家的对局。</li>
+        <li>不成批下别人的回放，对局都在本地自己打。</li>
+        <li>令牌只由哥本人登录生成，留在哥电脑上，不进聊天、云端和代码库。</li>
+        <li>提交每小时最多 10 次、每天 30 次，先本地体检再交。</li>
+        <li>这页上的数：标了实测的是量出来的，没量的一律写待测。</li>
+      </ul></div>
+    </div>
+  <div>
+    <h3>路线</h3>
+    <div class="steps">
+      <div class="on"><b>V0 主线跑通</b><p class="note">自己跟自己打，也跟历史版本打。训练时多看一份没延迟的真局面。11 万参数，每步 0.2 毫秒（实测）。</p></div>
+      <div><b>V1 做大加预判</b><p class="note">网络加大，吃满字符上限和每步时间。加一个猜对手此刻真实位置的头，对付 4 步延迟。搬到 J35。</p></div>
+      <div><b>V2 几种打法</b><p class="note">养两三个强度相当、风格不同的分支互打，再打相克表。有克制关系才做一局之内换打法。</p></div>
+      <div><b>上榜前</b><p class="note">每版一千局新种子盲测；相似度自查；名字署名先过内阁；哥本人登录后才试打、提交。</p></div>
+    </div>
+  </div>
+  </details>
+</div>
+
+<script>
+// 版本表：没量的写 null，页面显示"待测"
+const VERSIONS = [
+  {v:'V0', what:'自我对弈加历史版本池；训练时看真局面', state:'done', label:'已测，进版本库', win:0.227, low:0, lowName:'xiaobai', hist:null, elo:null},
+  {v:'V1', what:'大网络、猜对手真实位置', state:'todo', label:'没开始', win:null, low:null, lowName:'', hist:null, elo:null},
+  {v:'V2', what:'风格分支互打、相克表', state:'todo', label:'没开始', win:null, low:null, lowName:'', hist:null, elo:null},
+];
+const pct = x => x == null ? '待测' : (x * 100).toFixed(1) + '%';
+const vt = document.getElementById('ver');
+for (const r of VERSIONS) {
+  vt.insertRow().innerHTML = `<td>${r.v}</td><td>${r.what}</td><td><span class="pill ${r.state}">${r.label}</span></td>
+    <td class="n">${pct(r.win)}</td><td><div class="bar"><i style="width:${(r.win || 0) * 100}%"></i><u></u></div></td>
+    <td>${r.low == null ? '待测' : pct(r.low) + ' · ' + r.lowName}</td><td class="n">${pct(r.hist)}</td><td class="n">${r.elo == null ? '待测' : r.elo}</td>`;
+}
+
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function roll(id, to, fmt) {            // 数字跳动到位
+  const el = document.getElementById(id);
+  if (still) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  (function f(t) { const k = Math.min(1, (t - t0) / 900); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+function draw(id, pts, key, lo, hi, ref, fmt, dfmt) {
+  const W = 320, H = 150, L = 36, R = 8, T = 8, B = 20, x0 = pts[0].min, x1 = Math.max(pts[pts.length - 1].min, x0 + 1);
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), c = v => Math.min(hi, Math.max(lo, v));
+  let s = `<defs><linearGradient id="g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22e5ff" stop-opacity=".35"/><stop offset="1" stop-color="#22e5ff" stop-opacity="0"/></linearGradient></defs>`;
+  for (const v of [lo, (lo + hi) / 2, hi]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#17305a" stroke-width="1"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end">${fmt(v)}</text>`;
+  if (ref != null) s += `<line x1="${L}" x2="${W - R}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="#ff3fd1" stroke-width="1" stroke-dasharray="4 3"/>`;
+  s += `<text x="${L}" y="${H - 5}">${Math.round(x0)} 分钟</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${Math.round(x1)} 分钟</text>`;
+  const line = pts.map(p => X(p.min).toFixed(1) + ',' + Y(c(p[key])).toFixed(1)).join(' ');
+  s += `<polygon fill="url(#g-${id})" points="${X(x0)},${Y(lo)} ${line} ${X(x1)},${Y(lo)}"/><polyline class="trace" fill="none" stroke="#22e5ff" stroke-width="1.6" points="${line}"/>`;
+  const e = pts[pts.length - 1];
+  s += `<circle class="ping" cx="${X(e.min)}" cy="${Y(c(e[key]))}" r="3" fill="none" stroke="#22e5ff" stroke-width="1.5"/><circle cx="${X(e.min)}" cy="${Y(c(e[key]))}" r="3" fill="#fff"/>`;
+  document.getElementById('s-' + id).innerHTML = s;
+  document.getElementById('c-' + id).textContent = fmt(e[key]);
+  const d = pts.length > 1 ? e[key] - pts[pts.length - 2][key] : 0, el = document.getElementById('d-' + id);   // 比上一个点（10 轮前）
+  el.className = d > 0 ? 'up' : d < 0 ? 'dn' : 'eq';
+  el.textContent = (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '– ') + dfmt(Math.abs(d));
+}
+function spd(k, pts, xk, base, marks, fmt, xfmt) {   // 速度台阶图：粉虚线是起点，竖线是换版本
+  const W = 640, H = 210, L = 72, R = 10, T = 22, B = 22, x0 = pts[0][xk], x1 = Math.max(pts[pts.length - 1][xk], x0 + 1);
+  const hi = Math.max(...pts.map(p => p.v), base) * 1.15, X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / hi * (H - T - B);
+  let s = '';
+  for (const v of [0, hi / 2, hi]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#17305a"/><text x="${L - 4}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  s += `<line x1="${L}" x2="${W - R}" y1="${Y(base)}" y2="${Y(base)}" stroke="#ff3fd1" stroke-dasharray="4 3"/><text x="${W - R}" y="${Y(base) - 4}" text-anchor="end" fill="#ff3fd1">起点 ${fmt(base)}</text>`;
+  marks.forEach((m, i) => { const x = X(m.at); s += `<line x1="${x}" x2="${x}" y1="${T - 6}" y2="${H - B}" stroke="#ffc23f" stroke-dasharray="3 3"/><text x="${x > W - 160 ? x - 4 : x + 4}" text-anchor="${x > W - 160 ? 'end' : 'start'}" y="${T - 10 + (i % 2) * 12}" fill="#ffc23f">${m.label}</text>`; });
+  const line = pts.map(p => X(p[xk]).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ');
+  s += `<polygon fill="rgba(157,255,74,.12)" points="${X(x0)},${Y(0)} ${line} ${X(pts[pts.length - 1][xk])},${Y(0)}"/><polyline class="trace" fill="none" stroke="#9dff4a" stroke-width="2" points="${line}"/>`;
+  const e = pts[pts.length - 1];
+  s += `<circle class="ping" cx="${X(e[xk])}" cy="${Y(e.v)}" r="3" fill="none" stroke="#9dff4a" stroke-width="1.5"/><circle cx="${X(e[xk])}" cy="${Y(e.v)}" r="3" fill="#fff"/>`;
+  s += `<text x="${L}" y="${H - 5}">${xfmt(x0)}</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${xfmt(x1)}</text>`;
+  document.getElementById(k + '-sp').innerHTML = s;
+  const peak = Math.max(...pts.map(p => p.v));
+  document.getElementById(k + '-now').textContent = fmt(e.v);
+  document.getElementById(k + '-x').textContent = '×' + (e.v / base).toFixed(1) + ' 起点';
+  document.getElementById(k + '-peak').textContent = fmt(peak) + ' · ×' + (peak / base).toFixed(1);
+}
+fetch('metrics.json').then(r => r.json()).then(m => {
+  const nx = m.end === 'done' ? '' : new Date(Date.parse(m.end) + 4 * 60000).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Singapore', hour: '2-digit', minute: '2-digit' });
+  document.getElementById('st-upd').textContent = '最后更新 ' + m.updated + (nx ? ' · 下次更新约 ' + nx : '') + '（新加坡时间）';
+  if (m.live) document.getElementById('st-live').textContent = m.live;
+  document.getElementById('c-stamp').textContent = m.version + ' · 第 ' + m.it + ' 轮 · ' + m.updated;
+  roll('k-steps', m.steps / 1e6, v => v.toFixed(1) + ' M');
+  if (m.speed && m.speed.length) {
+    spd('bm', m.speed, 'min', 21000, [{at: 48, label: '对手同时算 01:46'}, {at: 78, label: '陪练提前想 02:19'}, {at: 114, label: 'DFT 挪核 03:00'}, {at: 138, label: '快照合批 03:27'}, {at: 258, label: '挑陪练+32 线程 05:42'}, {at: 318, label: '每批学 6 遍 07:17'}, {at: 348, label: '退回 v6f 07:48'}], v => (v / 1e4).toFixed(1) + ' 万', v => '第 ' + Math.round(v) + ' 分钟');
+    document.getElementById('bm-src').textContent = '整段平均画台阶，在练这段按两次读数之间算；横轴是 J35 累计训练分钟';
+  }
+  roll('k-it', m.it, v => Math.round(v).toLocaleString('en-US'));
+  roll('k-pool', m.pool, v => Math.round(v) + ' / 30');
+  const cd = document.getElementById('k-cd'), live = document.getElementById('st-live');
+  if (m.end === 'done') { cd.textContent = '已练完'; live.textContent = m.version + ' 这一段已练完'; }
+  else (function tick() {
+    const left = Math.max(0, Math.floor((Date.parse(m.end) - Date.now()) / 1000));
+    cd.textContent = left ? String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : '到点';
+    if (left) setTimeout(tick, 1000); else live.textContent = m.version + ' 这一段到点，等测胜率';
+  })();
+  if (!m.points.length) return;
+  draw('win', m.points, 'win', 0.3, 0.7, 0.5, v => (v * 100).toFixed(1) + '%', v => (v * 100).toFixed(1));
+  draw('len', m.points, 'len', 0, 400, null, v => Math.round(v), v => v.toFixed(1));
+  draw('ent', m.points, 'ent', 0, 8, null, v => v.toFixed(2), v => v.toFixed(3));
+  draw('draw', m.points, 'draw', 0, 0.6, null, v => (v * 100).toFixed(1) + '%', v => (v * 100).toFixed(1));
+  draw('v_loss', m.points, 'v_loss', 0, 0.06, null, v => v.toFixed(3), v => v.toFixed(4));
+  draw('ev', m.points, 'ev', 0, 1, null, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+  draw('kl', m.points, 'kl', 0, 0.02, null, v => v.toFixed(3), v => v.toFixed(4));
+  const kp = m.points.filter(p => p.kick_w != null);
+  if (kp.length) {
+    for (const k of ['kick_w', 'kick_agree']) document.getElementById('p-' + k).hidden = false;
+    draw('kick_w', kp, 'kick_w', 0, 1, null, v => v.toFixed(2), v => v.toFixed(3));
+    draw('kick_agree', kp, 'kick_agree', 0, 1, null, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+  }
+}).catch(() => { document.getElementById('st-upd').textContent = '训练数据没读到'; });
+
+fetch('pub.json').then(r => r.json()).then(pts => {
+  if (!pts.length) return;
+  draw('pub', pts, 'win', 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+  for (const k of ['exam', 'train']) draw(k, pts.filter(p => p[k] != null), k, 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+  const mx = pts.filter(p => p.amax != null);
+  if (mx.length) draw('pubmax', mx, 'amax', 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+  const e = pts[pts.length - 1], low = document.getElementById('k-low'), g = document.getElementById('k-ge90');
+  low.className = ''; low.textContent = (e.low * 100).toFixed(1) + '%';
+  document.getElementById('k-lown').textContent = e.lown.replace(/^(comm|gh|team|ep11|spar)-/, '');
+  g.className = ''; g.textContent = e.ge90 + ' / ' + e.n;
+}).catch(() => {});
+
+let PER = {};
+fetch('per.json').then(r => r.json()).then(x => { PER = x; }).catch(() => {});
+
+fetch('soccer.json').then(r => r.json()).then(sc => {
+  if (!sc.rows || !sc.rows.length) return;
+  const pts = sc.rows.map(r => ({...r, min: r.it}));
+  for (const k of ['sparring', 'midfield', 'baseline']) draw(k, pts, k, 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+  for (const svg of document.querySelectorAll('#s-sparring text, #s-midfield text, #s-baseline text')) svg.textContent = svg.textContent.replace(' 分钟', ' 轮');
+  document.getElementById('s-stamp').textContent = sc.kou + ' · 最后一行第 ' + sc.last.it + ' 轮 · ' + sc.updated;
+  if (sc.speed && sc.speed.length) {
+    spd('soc', sc.speed, 'it', 7.4, [{at: 1105, label: '直连 0 号卡'}, {at: 2041, label: 'DFT 挪核 03:00'}], v => v.toFixed(1) + ' 轮/分', v => '第 ' + Math.round(v) + ' 轮');
+    document.getElementById('soc-src').textContent = sc.speed[sc.speed.length - 1].src + '；每轮 1024 局';
+  }
+  const t = document.getElementById('soc');
+  const SEXAM = ['ace_b0.5_n64_d10', 'pro_safe_gs_b0.5'];   // 足球只考不练的两家（和 sppo3 里 EXAM 同一份）
+  for (const k of Object.keys(sc.last).filter(k => k !== 'it')) {
+    const v = sc.last[k];
+    t.insertRow().innerHTML = `<td>${k === 'snap' ? '自己的历史快照' : k}${SEXAM.includes(k) ? ' <em>只考</em>' : ''}</td>` + v.map(x => `<td class="n">${x}</td>`).join('');
+  }
+  document.getElementById('soc-gpu').textContent = `1 号卡 开跑前 ${sc.gpu_before} · 跑完后 ${sc.gpu_after} · ${sc.peak}`;
+}).catch(() => {});
+
+fetch('pool.json').then(r => r.json()).then(p => {
+  const t = document.getElementById('pool'), f = v => v ? (v[0] / v[1] * 100).toFixed(0) + '%' : '—';
+  document.getElementById('pool-stamp').textContent = `回旋镖 ${p.rows.length} 家 · 我方对每家（第 ${p.it} 轮快测，每家 12 局，胜加半平，官方裁判实测）· 只考的 ${p.rows.filter(r => r.exam).length} 家训练里一局不打`;
+  for (const r of p.rows.sort((a, b) => (a.amax ? a.amax[0] : 0) - (b.amax ? b.amax[0] : 0)))
+    t.insertRow().innerHTML = `<td>${r.n.replace(/^(comm|gh|team|ep11|spar)-/, '')}</td><td>${r.src}</td><td>${r.exam ? '<em>只考</em>' : '练'}</td><td class="n">${f(r.pub)}</td><td class="n">${f(r.amax)}</td>`;
+}).catch(() => {});
+
+fetch('rr.json').then(r => r.json()).then(rows => {
+  const mx = document.getElementById('mx'), tip = document.getElementById('tip');
+  const kind = n => n.startsWith('team-') || n.startsWith('ep11-') || n.startsWith('spar-') ? '官方' : n.startsWith('gh-') ? 'GitHub 公开' : '社区';
+  for (const r of rows) {
+    const k = Math.max(0, Math.min(1, (r.p - 10) / 75));
+    const col = k < .5 ? `rgb(${16 + k * 2 * 5},${32 + k * 2 * 80},${60 + k * 2 * 108})` : `rgb(${21 + (k - .5) * 2 * 180},${112 - (k - .5) * 2 * 40},${168 + (k - .5) * 2 * 40})`;
+    const d = document.createElement('div');
+    d.className = 'cell'; d.tabIndex = 0; d.style.background = col; d.textContent = r.p.toFixed(0);
+    const say = () => { tip.textContent = `${kind(r.n)} · ${r.n.replace(/^(comm|gh|team|ep11|spar)-/, '')} · 本地胜率 ${r.p}% · 我方对它：${PER[r.n] ? (PER[r.n][0] / PER[r.n][1] * 100).toFixed(0) + '%（' + PER[r.n][0] + '/' + PER[r.n][1] + ' 局，J35 实测）' : '待测'}`; };
+    d.onmouseenter = d.onfocus = d.onclick = say;
+    mx.appendChild(d);
+  }
+}).catch(() => { document.getElementById('tip').textContent = '对手数据没读到'; });
+</script>
+<script>setTimeout(() => location.reload(), 5 * 60 * 1000)   // J35 每 5 分钟推一次数，页面跟着重载
+</script>
