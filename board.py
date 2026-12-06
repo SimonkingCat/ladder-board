@@ -28,10 +28,13 @@ for kind, pattern in (('boom', sys.argv[1]), ('soccer', sys.argv[2])):
 
 nxt = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 300))
 subprocess.run([sys.executable, str(repo / 'j35_merge.py'), str(inbox), nxt], check=True)
+for name in ('ladder-soccer.json', 'ladder-boom.json'):   # 内部天梯（工部单独跑，写进收件目录）
+    if (inbox / name).exists():
+        (repo / name).write_bytes((inbox / name).read_bytes())
 git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True,
                                 env={**os.environ, 'GIT_SSH_COMMAND': f'ssh -i {key} -o IdentitiesOnly=yes'})
-FILES = ('index.html', 'README.md', 'board.py', 'j35_merge.py', 'metrics.json', 'pub.json', 'per.json', 'soccer.json', 'pool.json', 'rr.json')
-git('add', *FILES)   # 只推白名单（内阁 12-06）
+FILES = ('index.html', 'README.md', 'board.py', 'j35_merge.py', 'metrics.json', 'pub.json', 'per.json', 'soccer.json', 'pool.json', 'rr.json', 'ladder-soccer.json', 'ladder-boom.json')
+git('add', *[f for f in FILES if (repo / f).exists()])   # 只推白名单（内阁 12-06）
 if subprocess.run(['git', '-C', str(repo), 'diff', '--cached', '--quiet']).returncode:
     git('-c', 'user.name=gongbu-board', '-c', 'user.email=gongbu-board@users.noreply.github.com', 'commit', '-qm', 'data ' + nxt)
     git('-c', 'user.name=gongbu-board', '-c', 'user.email=gongbu-board@users.noreply.github.com', 'pull', '--rebase', '-q', 'origin', 'main')
