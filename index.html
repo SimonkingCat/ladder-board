@@ -183,8 +183,8 @@ em.up{color:var(--red)} em.dn{color:var(--lime)} em.eq{color:var(--mute)}
     <h2>足球对陪练胜率 <span id="s-stamp">等 J35 回传</span></h2>
     <div class="charts">
       <div class="pane chart mg"><h3>对最强陪练 sparring（胜加半平）</h3><b><span id="c-sparring">…</span> <em id="d-sparring"></em></b><svg id="s-sparring" viewBox="0 0 320 150"></svg></div>
-      <div class="pane chart"><h3>对 midfield</h3><b><span id="c-midfield">…</span> <em id="d-midfield"></em></b><svg id="s-midfield" viewBox="0 0 320 150"></svg></div>
-      <div class="pane chart"><h3>对 baseline</h3><b><span id="c-baseline">…</span> <em id="d-baseline"></em></b><svg id="s-baseline" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>对 ace_fx（现在最难的一家，09:00 加入）</h3><b><span id="c-ace_fx">待测</span> <em id="d-ace_fx"></em></b><svg id="s-ace_fx" viewBox="0 0 320 150"></svg></div>
+      <div class="pane chart"><h3>考试 pro_safe_gs_b0.5（只考不练）</h3><b><span id="c-pro_safe_gs_b0.5">待测</span> <em id="d-pro_safe_gs_b0.5"></em></b><svg id="s-pro_safe_gs_b0.5" viewBox="0 0 320 150"></svg></div>
     </div>
     <div class="pane" style="margin-top:12px"><div class="scroll"><table id="soc"><tr><th>对手</th><th class="n">胜</th><th class="n">平</th><th class="n">负</th><th class="n">进</th><th class="n">失</th></tr></table></div>
     <div id="soc-gpu" style="margin-top:8px;color:var(--mute);font-size:12px"></div></div>
@@ -422,8 +422,13 @@ fetch('per.json').then(r => r.json()).then(x => { PER = x; }).catch(() => {});
 fetch('soccer.json').then(r => r.json()).then(sc => {
   if (!sc.rows || !sc.rows.length) return;
   const pts = sc.rows.map(r => ({...r, min: r.it}));
-  for (const k of ['sparring', 'midfield', 'baseline']) draw(k, pts, k, 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
-  for (const svg of document.querySelectorAll('#s-sparring text, #s-midfield text, #s-baseline text')) svg.textContent = svg.textContent.replace(' 分钟', ' 轮');
+  // 每段一个点；新加的陪练只从它进池那段起有点
+  for (const k of ['sparring', 'ace_fx', 'pro_safe_gs_b0.5']) {
+    let p = pts.filter(r => r[k] != null);
+    if (p.length === 1) p = [p[0], {...p[0], min: p[0].min + 1}];   // 才一个点时画成一小段平线
+    if (p.length) draw(k, p, k, 0, 1, 0.9, v => (v * 100).toFixed(0) + '%', v => (v * 100).toFixed(1));
+    for (const t of document.querySelectorAll(`[id="s-${k}"] text`)) t.textContent = t.textContent.replace(' 分钟', ' 轮');
+  }
   document.getElementById('s-stamp').textContent = sc.kou + ' · 最后一行第 ' + sc.last.it + ' 轮 · ' + sc.updated;
   if (sc.speed && sc.speed.length) {
     spd('soc', sc.speed, 'it', 7.4, [{at: 1105, label: '直连 0 号卡'}, {at: 2041, label: 'DFT 挪核 03:00'}], v => v.toFixed(1) + ' 轮/分', v => '第 ' + Math.round(v) + ' 轮');

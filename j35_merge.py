@@ -80,7 +80,20 @@ if soc:
     rows = [r for d in soc for r in d['stats']]
     rows += [{'it': r['it'], **r['stat']} for r in live('soccer') if r['it'] > (rows[-1]['it'] if rows else 0) and any(sum(v) for v in r['stat'].values())]
     pct = lambda v: round((v[0] + 0.5 * v[1]) / max(v[0] + v[1] + v[2], 1), 4)
-    json.dump({'updated': now, 'rows': [{'it': r['it'], **{k: pct(r[k]) for k in ('roles', 'baseline', 'midfield', 'sparring', 'snap')}} for r in rows],
+    # 曲线每段一个点：把这段各行战绩加总再算（单行统计窗口小，逐行画会一跳一跳）；还在练的那段也合成一个点
+    def lump(rs):
+        tot = {}
+        for r in rs:
+            for k, v in r.items():
+                if k != 'it':
+                    tot[k] = [a + b for a, b in zip(tot.get(k, [0] * 5), v)]
+        return {'it': rs[-1]['it'], **{k: pct(v) for k, v in tot.items()}}
+    ends = [d['it1'] for d in soc]
+    groups = {}
+    for r in rows:
+        groups.setdefault(next((e for e in ends if r['it'] <= e), 'live'), []).append(r)
+    curve = [lump(g) for g in groups.values()]
+    json.dump({'updated': now, 'rows': curve,
                'last': rows[-1] if rows else None, 'kou': soc[-1]['口径'] if rows[-1]['it'] <= soc[-1]['it1'] else f"实测，J35 在练这段（{soc[-1]['it1']} 轮起，13 家陪练）", 'gpu_before': soc[-1]['gpu_before'],
                'gpu_after': soc[-1]['gpu_after'], 'peak': soc[-1]['peak'],
                'speed': [json.loads(x) for x in (inbox / 'soccer-speed.jsonl').read_text(encoding='utf-8').splitlines() if x.strip()]}, open(here / 'soccer.json', 'w'), ensure_ascii=False)
