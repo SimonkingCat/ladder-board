@@ -1,0 +1,12 @@
+*
+!.gitignore
+!index.html
+!README.md
+!board.py
+!j35_merge.py
+!metrics.json
+!pub.json
+!per.json
+!soccer.json
+!pool.json
+!rr.json

@@ -29,7 +29,8 @@ nxt = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 300))
 subprocess.run([sys.executable, str(repo / 'j35_merge.py'), str(inbox), nxt], check=True)
 git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True,
                                 env={**os.environ, 'GIT_SSH_COMMAND': f'ssh -i {key} -o IdentitiesOnly=yes'})
-git('add', '-A')
+FILES = ('index.html', 'README.md', 'board.py', 'j35_merge.py', 'metrics.json', 'pub.json', 'per.json', 'soccer.json', 'pool.json', 'rr.json')
+git('add', *FILES)   # 只推白名单（内阁 12-06）
 if subprocess.run(['git', '-C', str(repo), 'diff', '--cached', '--quiet']).returncode:
     git('-c', 'user.name=gongbu-board', '-c', 'user.email=gongbu-board@users.noreply.github.com', 'commit', '-qm', 'data ' + nxt)
     git('push', '-q', 'origin', 'main')
