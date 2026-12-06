@@ -22,7 +22,8 @@ for kind, pattern in (('boom', sys.argv[1]), ('soccer', sys.argv[2])):
             for line in f.read_text(encoding='utf-8').splitlines():
                 if line.strip():
                     r = json.loads(line)
-                    rows[r['it']] = r
+                    if kind == 'boom' or 'stat' in r:   # 足球只收带战绩的行
+                        rows[r['it']] = r
     dst.write_text(''.join(json.dumps(rows[i], ensure_ascii=False) + '\n' for i in sorted(rows)), encoding='utf-8')
 
 nxt = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 300))
